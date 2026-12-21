@@ -705,8 +705,16 @@ class TabSwitcherViewModel @Inject constructor(
         }
     }
 
-    fun onDownloadsMenuPressed() {
-        pixel.fire(AppPixelName.TAB_MANAGER_MENU_DOWNLOADS_PRESSED)
+    fun exportTabs(): String {
+        val snapshot = tabs
+        return org.json.JSONArray(
+            snapshot.map { tab ->
+                org.json.JSONObject()
+                    .put("position", tab.tabEntity.position)
+                    .put("url", tab.tabEntity.url)
+                    .put("title", tab.title)
+            },
+        ).toString()
     }
 
     fun onSettingsMenuPressed() {

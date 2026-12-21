@@ -192,6 +192,7 @@ import com.duckduckgo.app.browser.print.CachedPdfPrintDocumentAdapter
 import com.duckduckgo.app.browser.print.PrintDocumentAdapterFactory
 import com.duckduckgo.app.browser.print.PrintInjector
 import com.duckduckgo.app.browser.progressbar.MainFrameCommitNavigationClient
+import com.duckduckgo.app.browser.speak.SpeakInjector
 import com.duckduckgo.app.browser.shortcut.ShortcutBuilder
 import com.duckduckgo.app.browser.suggestredirect.RedirectSuggestion
 import com.duckduckgo.app.browser.tabpreview.WebViewPreviewGenerator
@@ -630,6 +631,9 @@ class BrowserTabFragment :
 
     @Inject
     lateinit var printInjector: PrintInjector
+
+    @Inject
+    lateinit var speakInjector: SpeakInjector
 
     @Inject
     lateinit var credentialAutofillDialogFactory: CredentialAutofillDialogFactory
@@ -4644,6 +4648,8 @@ class BrowserTabFragment :
             configureWebViewForAutofill(it)
             printInjector.addJsInterface(it) { viewModel.printFromWebView() }
             autoconsent.addJsInterface(it, autoconsentCallback)
+
+            speakInjector.addJsInterface(it, ::launchSpeak)
             contentScopeScripts.register(
                 it,
                 object : JsMessageCallback() {
@@ -4680,6 +4686,23 @@ class BrowserTabFragment :
 
         lifecycleScope.launch {
             webView?.let { passkeyInitializer.configurePasskeySupport(it) }
+        }
+    }
+
+    private fun launchSpeak(text: String) {
+        activity?.runOnUiThread {
+            if (!isAdded) return@runOnUiThread
+            val speakIntent = Intent(Intent.ACTION_SEND).apply {
+                setClassName("hesoft.T2S", "hesoft.T2S.share2speak.ShareSpeakActivity")
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            }
+            try {
+                startActivity(speakIntent)
+            } catch (_: ActivityNotFoundException) {
+                return@runOnUiThread
+            }
         }
     }
 

@@ -124,7 +124,6 @@ import com.duckduckgo.common.utils.edgetoedge.EdgeToEdgeHandler
 import com.duckduckgo.dataclearing.api.fire.FireDialogProvider
 import com.duckduckgo.dataclearing.api.fire.FireDialogProvider.FireDialogOrigin.TabSwitcher
 import com.duckduckgo.di.scopes.ActivityScope
-import com.duckduckgo.downloads.api.DownloadsScreens.DownloadsScreenNoParams
 import com.duckduckgo.duckchat.api.DuckAiChatsMenu
 import com.duckduckgo.duckchat.api.DuckChatHistorySource
 import com.duckduckgo.duckchat.api.tabswitcher.DuckAiTabGridItemRenderer
@@ -1266,9 +1265,30 @@ class TabSwitcherActivity :
         viewModel.onCloseAllTabsRequested()
     }
 
+    private val exportTabsDocument = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            val content = viewModel.exportTabs()
+            lifecycleScope.launch {
+                val saved = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(content) } != null
+                    } catch (_: java.io.IOException) {
+                        false
+                    } catch (_: SecurityException) {
+                        false
+                    }
+                }
+                if (!saved) {
+                    android.widget.Toast.makeText(this@TabSwitcherActivity, R.string.tabExportFailed, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
     private fun showDownloads() {
-        globalActivityStarter.start(this, DownloadsScreenNoParams)
-        viewModel.onDownloadsMenuPressed()
+        exportTabsDocument.launch("duckduckgo-tabs.json")
     }
 
     private fun showSettings() {

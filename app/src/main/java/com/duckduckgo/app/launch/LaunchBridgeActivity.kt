@@ -16,7 +16,15 @@
 
 package com.duckduckgo.app.launch
 
+import android.content.Intent
+import android.graphics.Color
+import android.media.AudioManager
 import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.duckduckgo.app.browser.BrowserActivity
 import com.duckduckgo.app.browser.R
@@ -27,10 +35,18 @@ import com.duckduckgo.app.pixels.toPixelLaunchSourceValue
 import com.duckduckgo.codegen.annotations.InjectWith
 import com.duckduckgo.common.ui.DuckDuckGoActivity
 import com.duckduckgo.di.scopes.ActivityScope
+import java.util.Calendar
 import javax.inject.Inject
 
 @InjectWith(ActivityScope::class)
 class LaunchBridgeActivity : DuckDuckGoActivity() {
+    private lateinit var btnStart: Button
+    private lateinit var btnBack: Button
+    private lateinit var am: AudioManager
+    private lateinit var txt: TextView
+    private var pin = ""
+    private var launchOnboarding = false
+    private val screenActionReceiver = ScreenActionReceiver()
 
     private val viewModel: LaunchViewModel by bindViewModel()
 
@@ -38,17 +54,105 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
     lateinit var appReturnPixelSender: AppReturnPixelSender
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val splashScreen = installSplashScreen()
+        installSplashScreen()
         super.onCreate(savedInstanceState)
-        splashScreen.setKeepOnScreenCondition { true }
 
         appReturnPixelSender.fireIfNeeded(AppLauncher.toPixelLaunchSourceValue())
 
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(R.layout.activity_launch)
+
+        ContextCompat.registerReceiver(this, screenActionReceiver, screenActionReceiver.getFilter(), ContextCompat.RECEIVER_NOT_EXPORTED)
+        am = getSystemService(AUDIO_SERVICE) as AudioManager
+        txt = findViewById(R.id.textView)
+
+        txt.setOnClickListener {
+            txt.text = "Loading ..."
+            pin = ""
+            findViewById<Button>(R.id.btn5).setTextColor(Color.parseColor("#FFFFFF"))
+            txt.postDelayed({
+                findViewById<Button>(R.id.btn5).setTextColor(Color.parseColor("#80353535"))
+            }, 1_000)
+        }
+
+        btnStart = findViewById(R.id.btnStart)
+        btnStart.setOnClickListener { openNewActivity() }
+        btnBack = findViewById(R.id.btnBack)
+        btnBack.setOnClickListener {
+            if (am.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) {
+                if (!isTaskRoot) {
+                    am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, am.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION) - 4, AudioManager.FLAG_SHOW_UI)
+                    finish()
+                }
+            }
+        }
 
         configureObservers()
 
         viewModel.start(intent)
+    }
+
+    fun btnClicked(view: View) {
+        when (view.id) {
+            R.id.btn0 -> setPin("0")
+            R.id.btn1 -> setPin("1")
+            R.id.btn2 -> setPin("2")
+            R.id.btn3 -> setPin("3")
+            R.id.btn4 -> setPin("4")
+            R.id.btn5 -> setPin("5")
+            R.id.btn6 -> setPin("6")
+            R.id.btn7 -> setPin("7")
+            R.id.btn8 -> setPin("8")
+            R.id.btn9 -> setPin("9")
+        }
+    }
+
+    private fun setPin(p: String) {
+        pin += p
+        when (pin.length) {
+            0 -> txt.text = "Loading ..."
+            1 -> txt.text = "Loading ...."
+            2 -> txt.text = "Loading ....."
+            3 -> txt.text = "Loading ......"
+            else -> {
+                txt.text = "Loading ....... "
+                val now = Calendar.getInstance()
+                val h = now.get(Calendar.HOUR_OF_DAY)
+                val m = now.get(Calendar.MINUTE) + 1
+                val pwd = StringBuilder().append(h.toString().padStart(2, '0')).append(m.toString().padStart(2, '0')).toString()
+                val pwd2 = StringBuilder().append(h.plus(1).toString().padStart(2, '0')).append(m.toString().padStart(2, '0')).toString()
+                if (pwd2 == pin) {
+                    BrowserActivity.goHome = false
+                }
+                if (pwd == pin || pwd2 == pin) {
+                    if (!isTaskRoot) {
+                        finish()
+                    } else {
+                        am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, 0, AudioManager.FLAG_SHOW_UI)
+                        openNewActivity()
+                    }
+                }
+                pin = ""
+                txt.text = "Loading ..."
+            }
+        }
+    }
+
+    private fun openNewActivity() {
+        val volLevel: Int = am.getStreamVolume(AudioManager.STREAM_NOTIFICATION)
+
+        if (volLevel == 0) {
+            am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, am.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION) - 4, AudioManager.FLAG_SHOW_UI)
+            if (launchOnboarding) showOnboarding() else showHome()
+        }
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(screenActionReceiver)
+        super.onDestroy()
+    }
+
+    override fun onBackPressed() {
     }
 
     private fun configureObservers() {
@@ -59,8 +163,8 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
 
     private fun processCommand(it: LaunchViewModel.Command) {
         when (it) {
-            is LaunchViewModel.Command.Onboarding -> showOnboarding()
-            is LaunchViewModel.Command.Home -> showHome()
+            is LaunchViewModel.Command.Onboarding -> launchOnboarding = true
+            is LaunchViewModel.Command.Home -> launchOnboarding = false
         }
     }
 
@@ -70,7 +174,11 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
     }
 
     private fun showHome() {
-        startActivity(BrowserActivity.intent(this, launchSource = AppLauncher))
+        startActivity(
+            BrowserActivity.intent(this, launchSource = AppLauncher).addFlags(
+                Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS or Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+            ),
+        )
         overridePendingTransition(0, 0)
         finish()
     }

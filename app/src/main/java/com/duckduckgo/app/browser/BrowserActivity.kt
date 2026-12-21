@@ -34,6 +34,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.View.IMPORTANT_FOR_AUTOFILL_YES
 import android.view.ViewTreeObserver
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -482,6 +483,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
         bindMockupToolbars()
 
         configureEdgeToEdge()
+        window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
         setContentView(binding.root)
 
@@ -1790,6 +1792,10 @@ open class BrowserActivity : DuckDuckGoActivity() {
             intent.putExtra(LAUNCH_SOURCE_PIXEL_VALUE, launchSource.toPixelLaunchSourceValue())
             return intent
         }
+
+        var prevAct: String? = null
+        var goHome: Boolean = true
+
 
         const val NEW_SEARCH_EXTRA = "NEW_SEARCH_EXTRA"
         const val NOTIFY_DATA_CLEARED_EXTRA = "NOTIFY_DATA_CLEARED_EXTRA"
