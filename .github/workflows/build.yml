@@ -1,6 +1,11 @@
 name: Diagnose APK startup
 on:
   workflow_dispatch:
+    inputs:
+      apk-run-id:
+        description: Build run containing the signed APK
+        default: '50749977219'
+        type: string
 
 permissions:
   actions: read
@@ -14,7 +19,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: ddg-signed.apk
-          run-id: 50749977219
+          run-id: ${{ inputs.apk-run-id }}
           github-token: ${{ github.token }}
           path: apk
       - name: Enable KVM
@@ -30,7 +35,7 @@ jobs:
           disable-animations: true
           script: |
             adb install apk/ddg-signed.apk
-            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.duckduckgo.mobile.android
+            adb shell am start -W -n com.duckduckgo.mobile.android/com.duckduckgo.app.launch.Launcher
             sleep 5
             adb logcat -d -b crash
             adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|com.duckduckgo.mobile.android'
