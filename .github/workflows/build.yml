@@ -1,63 +1,37 @@
-name: Build APK
-
+name: Diagnose APK startup
 on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  build:
+  launch:
     runs-on: ubuntu-latest
+    timeout-minutes: 12
     steps:
-      - name: Check out source
-        uses: actions/checkout@v4
-        with:
-          submodules: recursive
-          persist-credentials: false
-
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          java-version-file: .github/.java-version
-          distribution: temurin
-
-      - name: Set up Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.18.3'
-          cache: false
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
-
-      - name: Assemble internal release
-        run: ./gradlew :app:assembleInternalRelease -Pforce-default-variant -PuseProprietaryFont=false
-
-      - name: Sign and verify APK
-        env:
-          ANDROID_KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        shell: bash
-        run: |
-          apk="$(find app/build/outputs/apk/internal/release -maxdepth 1 -name '*.apk' -print)"
-          test -f "$apk"
-          apksigner="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
-          test -x "$apksigner"
-          umask 077
-          keystore="$(mktemp)"
-          trap 'rm -f "$keystore"' EXIT
-          printf '%s' "$ANDROID_KEYSTORE" | base64 --decode > "$keystore"
-          "$apksigner" sign --ks "$keystore" --ks-pass env:ANDROID_KEYSTORE_PASSWORD --in "$apk" --out ddg-signed.apk
-          "$apksigner" verify ddg-signed.apk
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: ddg-signed.apk
-          path: ddg-signed.apk
-          if-no-files-found: error
+          run-id: 50749977219
+          github-token: ${{ github.token }}
+          path: apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          script: |
+            adb install apk/ddg-signed.apk
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.duckduckgo.mobile.android
+            sleep 5
+            adb logcat -d -b crash
+            adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|com.duckduckgo.mobile.android'
+            adb shell pidof com.duckduckgo.mobile.android
