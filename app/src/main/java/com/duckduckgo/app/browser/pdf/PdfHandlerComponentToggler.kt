@@ -62,9 +62,18 @@ class PdfHandlerComponentToggler @Inject constructor(
     }
 
     internal fun sync() {
+        val packageManager = context.packageManager
+        val component = ComponentName(appBuildConfig.applicationId, PDF_HANDLER_ALIAS)
+        try {
+            packageManager.getActivityInfo(component, PackageManager.MATCH_DISABLED_COMPONENTS)
+        } catch (_: PackageManager.NameNotFoundException) {
+            // The custom build omits the external PDF handler alias from its manifest.
+            return
+        }
+
         val shouldEnable = pdfViewer.isAvailable() && androidBrowserConfigFeature.externalPdfHandler().isEnabled()
-        context.packageManager.setComponentEnabledSetting(
-            ComponentName(appBuildConfig.applicationId, PDF_HANDLER_ALIAS),
+        packageManager.setComponentEnabledSetting(
+            component,
             if (shouldEnable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             PackageManager.DONT_KILL_APP,
         )

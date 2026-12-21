@@ -33,6 +33,7 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.robolectric.annotation.Config
@@ -70,6 +71,17 @@ class PdfHandlerComponentTogglerTest {
             appCoroutineScope = coroutineTestRule.testScope,
             dispatchers = coroutineTestRule.testDispatcherProvider,
         )
+    }
+
+    @Test
+    fun `when the manifest omits the PDF alias then skips toggling`() {
+        val component = ComponentName(appId, "com.duckduckgo.app.dispatchers.PdfViewerHandler")
+        whenever(packageManager.getActivityInfo(component, PackageManager.MATCH_DISABLED_COMPONENTS))
+            .thenThrow(PackageManager.NameNotFoundException())
+
+        testee.sync()
+
+        verify(packageManager, never()).setComponentEnabledSetting(any(), any(), any())
     }
 
     @Test
