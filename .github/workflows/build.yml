@@ -37,6 +37,8 @@ jobs:
             adb install apk/ddg-signed.apk
             adb shell am start -W -n com.duckduckgo.mobile.android/com.duckduckgo.app.launch.Launcher
             sleep 5
-            adb logcat -d -b crash
-            adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity|com.duckduckgo.mobile.android'
+            adb logcat -d -b crash > startup-crashes.txt
+            cat startup-crashes.txt
+            if grep -F 'Process: com.duckduckgo.mobile.android,' startup-crashes.txt; then exit 1; fi
+            adb shell dumpsys activity activities | grep -E '(topResumedActivity|mResumedActivity).*com\.duckduckgo\.mobile\.android'
             adb shell pidof com.duckduckgo.mobile.android
