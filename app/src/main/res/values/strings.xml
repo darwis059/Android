@@ -110,7 +110,6 @@
     <string name="tabClosed">Tab closed</string>
     <string name="tabClosedUndo">Undo</string>
     <string name="downloadsMenuItemTitle">Downloads</string>
-    <string name="tabExportFailed">Could not export tabs</string>
     <string name="tabSwitcherListViewMenu">List View</string>
     <string name="tabSwitcherGridViewMenu">Grid View</string>
 
