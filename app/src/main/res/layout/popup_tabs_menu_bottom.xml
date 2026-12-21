@@ -48,6 +48,12 @@
         app:defaultPadding="false" />
 
     <com.duckduckgo.common.ui.view.PopupMenuItemView
+        android:id="@+id/exportTabsMenuItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:primaryText="@string/exportAllTabsMenuItem" />
+
+    <com.duckduckgo.common.ui.view.PopupMenuItemView
         android:id="@+id/selectTabsMenuItem"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

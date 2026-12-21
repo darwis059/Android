@@ -112,4 +112,6 @@
 
     <!-- Placeholder copy for the Search Box widget, pending product sign-off and translation -->
     <string name="searchBoxWidgetLabel">Search Bar</string>
+    <string name="exportAllTabsMenuItem">Export All Tabs</string>
+    <string name="tabExportFailed">Could not export tabs</string>
 </resources>

@@ -1087,6 +1087,7 @@ class TabSwitcherActivity :
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.shareSelectedLinksMenuItem)) { viewModel.onShareSelectedTabs() }
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.bookmarkSelectedTabsMenuItem)) { viewModel.onBookmarkSelectedTabs() }
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.selectTabsMenuItem)) { viewModel.onSelectionModeRequested() }
+        popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.exportTabsMenuItem)) { exportTabsDocument.launch("duckduckgo-tabs.json") }
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.closeSelectedTabsMenuItem)) {
             viewModel.onCloseSelectedTabsRequested(
                 fromOverflowMenu = true,
@@ -1115,6 +1116,8 @@ class TabSwitcherActivity :
 
     private fun showPopupMenu(itemId: Int) {
         val anchorView = findViewById<View>(itemId)
+        popupMenu.contentView.findViewById<View>(R.id.exportTabsMenuItem).visibility =
+            if (viewModel.tabs.isNotEmpty() && viewModel.viewState.value.mode !is Selection) View.VISIBLE else View.GONE
         popupMenu.show(binding.root, anchorView)
         viewModel.onMenuOpened()
     }
@@ -1285,10 +1288,6 @@ class TabSwitcherActivity :
                 }
             }
         }
-    }
-
-    private fun showDownloads() {
-        exportTabsDocument.launch("duckduckgo-tabs.json")
     }
 
     private fun showSettings() {
