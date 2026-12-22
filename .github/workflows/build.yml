@@ -1,10 +1,10 @@
-name: Diagnose APK startup
+name: Diagnose browser launch
 on:
   workflow_dispatch:
     inputs:
       apk-run-id:
         description: Build run containing the signed APK
-        default: '50749977219'
+        default: '50841408485'
         type: string
 
 permissions:
@@ -15,6 +15,10 @@ jobs:
   launch:
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -29,16 +33,25 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 35
+          api-level: ${{ matrix.api }}
           target: google_apis
           arch: x86_64
           disable-animations: true
           script: |
             adb install apk/ddg-signed.apk
             adb shell am start -W -n com.duckduckgo.mobile.android/com.duckduckgo.app.launch.Launcher
-            sleep 5
-            adb logcat -d -b crash > startup-crashes.txt
-            cat startup-crashes.txt
-            if grep -F 'Process: com.duckduckgo.mobile.android,' startup-crashes.txt; then exit 1; fi
+            sleep 6
+            adb logcat -d -b crash
             adb shell dumpsys activity activities | grep -E '(topResumedActivity|mResumedActivity).*com\.duckduckgo\.mobile\.android'
-            adb shell pidof com.duckduckgo.mobile.android
+            adb shell cmd media_session volume --stream 5 --set 0 --get
+            adb shell uiautomator dump /sdcard/ddg-launch.xml
+            adb exec-out cat /sdcard/ddg-launch.xml > launch.xml
+            bounds="$(grep -oE 'resource-id="[^"]*:id/btnStart"[^>]*' launch.xml | sed -E 's/.*bounds="\[([0-9]+),([0-9]+)\]\[([0-9]+),([0-9]+)\]".*/\1 \2 \3 \4/')"
+            test -n "$bounds"
+            read -r left top right bottom <<< "$bounds"
+            adb shell input tap "$(( (left + right) / 2 ))" "$(( (top + bottom) / 2 ))"
+            sleep 8
+            adb logcat -d -b crash > launch-crashes.txt
+            cat launch-crashes.txt
+            if grep -F 'Process: com.duckduckgo.mobile.android,' launch-crashes.txt; then exit 1; fi
+            adb shell dumpsys activity activities | grep -E '(topResumedActivity|mResumedActivity).*com\.duckduckgo\.mobile\.android.*(BrowserActivity|OnboardingActivity)'
