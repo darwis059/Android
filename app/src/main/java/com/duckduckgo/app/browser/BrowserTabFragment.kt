@@ -4690,18 +4690,29 @@ class BrowserTabFragment :
     }
 
     private fun launchSpeak(text: String) {
-        activity?.runOnUiThread {
-            if (!isAdded) return@runOnUiThread
+        if (text.isBlank()) return
+        val host = activity ?: return
+        host.runOnUiThread {
+            if (activity !== host || !isTabVisible()) return@runOnUiThread
+
             val speakIntent = Intent(Intent.ACTION_SEND).apply {
-                setClassName("hesoft.T2S", "hesoft.T2S.share2speak.ShareSpeakActivity")
+                setClassName(T2S_PACKAGE, "$T2S_PACKAGE.share2speak.ShareSpeakActivity")
                 type = "text/plain"
                 putExtra(Intent.EXTRA_TEXT, text)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
             }
+
             try {
-                startActivity(speakIntent)
+                val playerIntent = host.packageManager.getLaunchIntentForPackage(T2S_PACKAGE)
+                if (playerIntent == null) {
+                    host.startActivity(speakIntent)
+                } else {
+                    // T2S returns to its player after the share activity handles the text.
+                    host.startActivities(arrayOf(playerIntent, speakIntent))
+                }
             } catch (_: ActivityNotFoundException) {
-                return@runOnUiThread
+                logcat(WARN) { "T2S playback activity is unavailable" }
+            } catch (_: SecurityException) {
+                logcat(WARN) { "T2S playback activity could not be opened" }
             }
         }
     }
@@ -5965,6 +5976,7 @@ class BrowserTabFragment :
         private const val CLIENT_PACKAGE_ARG = "CLIENT_PACKAGE_ARG"
         private const val REFERRER_PACKAGE_ARG = "REFERRER_PACKAGE_ARG"
         private const val LAUNCHING_APP_PACKAGE_ARG = "LAUNCHING_APP_PACKAGE_ARG"
+        private const val T2S_PACKAGE = "hesoft.T2S"
 
         const val ADD_SAVED_SITE_FRAGMENT_TAG = "ADD_SAVED_SITE"
         private const val PDF_VIEWER_FRAGMENT_TAG = "PDF_VIEWER"

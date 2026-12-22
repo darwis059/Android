@@ -31,6 +31,7 @@
     <uses-sdk tools:overrideLibrary="androidx.pdf,androidx.pdf.document.service,androidx.pdf.viewer.fragment" />
 
     <queries>
+        <package android:name="hesoft.T2S" />
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
