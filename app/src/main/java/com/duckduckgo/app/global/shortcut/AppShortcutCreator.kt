@@ -16,38 +16,22 @@
 
 package com.duckduckgo.app.global.shortcut
 
-import android.app.TaskStackBuilder
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import androidx.annotation.UiThread
-import androidx.core.content.pm.ShortcutInfoCompat
-import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.LifecycleOwner
-import com.duckduckgo.app.browser.BrowserActivity
-import com.duckduckgo.app.browser.R
-import com.duckduckgo.app.browser.mode.AppShortcutBookmarks
-import com.duckduckgo.app.browser.mode.AppShortcutDuckAi
-import com.duckduckgo.app.browser.mode.AppShortcutNewTab
 import com.duckduckgo.app.di.AppCoroutineScope
 import com.duckduckgo.app.lifecycle.MainProcessLifecycleObserver
-import com.duckduckgo.appbuildconfig.api.AppBuildConfig
 import com.duckduckgo.common.utils.DispatcherProvider
 import com.duckduckgo.di.scopes.AppScope
-import com.duckduckgo.duckchat.api.DuckAiFeatureState
-import com.duckduckgo.duckchat.api.DuckChat
-import com.duckduckgo.savedsites.impl.bookmarks.BookmarksActivity
 import dev.zacsweers.metro.BindingContainer
 import dev.zacsweers.metro.ContributesTo
 import dev.zacsweers.metro.IntoSet
 import dev.zacsweers.metro.Provides
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import logcat.LogPriority.INFO
 import logcat.logcat
@@ -69,9 +53,9 @@ class AppShortcutCreatorLifecycleObserver(
     private val appShortcutCreator: AppShortcutCreator,
 ) : MainProcessLifecycleObserver {
     @UiThread
-    override fun onCreate(owner: LifecycleOwner) {
-        logcat(INFO) { "Configure app shortcuts" }
-        appShortcutCreator.refreshAppShortcuts()
+    override fun onStart(owner: LifecycleOwner) {
+        logcat(INFO) { "Remove dynamic app shortcuts" }
+        appShortcutCreator.removeDynamicShortcuts()
     }
 }
 
@@ -79,33 +63,12 @@ class AppShortcutCreatorLifecycleObserver(
 class AppShortcutCreator @Inject constructor(
     private val context: Context,
     @AppCoroutineScope private val appCoroutineScope: CoroutineScope,
-    private val appBuildConfig: AppBuildConfig,
-    private val duckChat: DuckChat,
-    private val duckAiFeatureState: DuckAiFeatureState,
     private val dispatchers: DispatcherProvider,
 ) {
 
-    init {
-        duckAiFeatureState.showPopupMenuShortcut
-            .onEach { refreshAppShortcuts() }
-            .flowOn(dispatchers.io())
-            .launchIn(appCoroutineScope)
-    }
-
-    fun refreshAppShortcuts() {
+    fun removeDynamicShortcuts() {
         appCoroutineScope.launch(dispatchers.io()) {
-            val shortcutList = mutableListOf<ShortcutInfo>()
-
-            shortcutList.add(buildNewTabShortcut(context))
-            shortcutList.add(buildClearDataShortcut(context))
-            shortcutList.add(buildBookmarksShortcut(context))
-
-            if (duckAiFeatureState.showPopupMenuShortcut.value) {
-                shortcutList.add(buildDuckChatShortcut(context))
-            }
-
-            val shortcutManager = context.getSystemService(ShortcutManager::class.java)
-            kotlin.runCatching { shortcutManager.dynamicShortcuts = shortcutList }
+            runCatching { context.getSystemService(ShortcutManager::class.java)?.removeAllDynamicShortcuts() }
         }
     }
 
@@ -121,66 +84,5 @@ class AppShortcutCreator @Inject constructor(
                 shortcutManager.updateShortcuts(updatedShortcuts)
             }
         }
-    }
-
-    private fun buildNewTabShortcut(context: Context): ShortcutInfo {
-        return ShortcutInfoCompat.Builder(context, SHORTCUT_ID_NEW_TAB)
-            .setShortLabel(context.getString(R.string.newTabMenuItem))
-            .setIcon(IconCompat.createWithResource(context, R.drawable.ic_app_shortcut_new_tab_adaptive))
-            .setIntent(
-                BrowserActivity.intent(context, launchSource = AppShortcutNewTab, newSearch = true)
-                    .also { it.action = Intent.ACTION_VIEW },
-            )
-            .build().toShortcutInfo()
-    }
-
-    private fun buildClearDataShortcut(context: Context): ShortcutInfo {
-        val intent = Intent(context, FireShortcutTrampolineActivity::class.java).apply {
-            action = Intent.ACTION_VIEW
-        }
-        return ShortcutInfoCompat.Builder(context, SHORTCUT_ID_CLEAR_DATA)
-            .setShortLabel(context.getString(R.string.fireMenu))
-            .setIcon(IconCompat.createWithResource(context, R.drawable.ic_app_shortcut_fire_adaptive))
-            .setIntent(intent)
-            .build().toShortcutInfo()
-    }
-
-    private fun buildBookmarksShortcut(context: Context): ShortcutInfo {
-        val browserActivity = BrowserActivity.intent(
-            context = context,
-            launchSource = AppShortcutBookmarks,
-        ).also { it.action = Intent.ACTION_VIEW }
-        val bookmarksActivity = BookmarksActivity.intent(context).also { it.action = Intent.ACTION_VIEW }
-
-        val stackBuilder = TaskStackBuilder.create(context)
-            .addNextIntent(browserActivity)
-            .addNextIntent(bookmarksActivity)
-
-        return ShortcutInfoCompat.Builder(context, SHORTCUT_ID_SHOW_BOOKMARKS)
-            .setShortLabel(context.getString(com.duckduckgo.saved.sites.impl.R.string.bookmarksActivityTitle))
-            .setIcon(IconCompat.createWithResource(context, R.drawable.ic_app_shortcut_bookmarks_adaptive))
-            .setIntents(stackBuilder.intents)
-            .build().toShortcutInfo()
-    }
-
-    private fun buildDuckChatShortcut(context: Context): ShortcutInfo {
-        val browserActivity = BrowserActivity.intent(context, launchSource = AppShortcutDuckAi, openDuckChat = true)
-            .also { it.action = Intent.ACTION_VIEW }
-        val stackBuilder = TaskStackBuilder.create(context)
-            .addNextIntent(browserActivity)
-
-        return ShortcutInfoCompat.Builder(context, SHORTCUT_ID_DUCK_AI)
-            .setShortLabel(context.getString(com.duckduckgo.duckchat.impl.R.string.duck_chat_title))
-            .setIcon(IconCompat.createWithResource(context, R.drawable.ic_app_shortcut_duck_ai_adaptive))
-            .setIntents(stackBuilder.intents)
-            .build().toShortcutInfo()
-    }
-
-    companion object {
-        private const val SHORTCUT_ID_CLEAR_DATA = "clearData"
-        private const val SHORTCUT_ID_NEW_TAB = "newTab"
-        private const val SHORTCUT_ID_SHOW_BOOKMARKS = "showBookmarks"
-        private const val SHORTCUT_ID_DESIGN_SYSTEM_DEMO = "designSystemDemo"
-        private const val SHORTCUT_ID_DUCK_AI = "duckAI"
     }
 }

@@ -97,7 +97,7 @@ class AppIconModifier @Inject constructor(
         enable(context, newIcon)
 
         appShortcutCreator.refreshPinnedShortcuts(newIcon.componentName)
-        appShortcutCreator.refreshAppShortcuts()
+        appShortcutCreator.removeDynamicShortcuts()
     }
 
     private fun enable(
