@@ -36,6 +36,8 @@ import com.duckduckgo.codegen.annotations.InjectWith
 import com.duckduckgo.common.ui.DuckDuckGoActivity
 import com.duckduckgo.di.scopes.ActivityScope
 import com.duckduckgo.navigation.api.GlobalActivityStarter.ActivityParams
+import logcat.LogPriority.WARN
+import logcat.logcat
 import java.util.Calendar
 import javax.inject.Inject
 
@@ -80,14 +82,16 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
         }
 
         btnStart = findViewById(R.id.btnStart)
-        btnStart.setOnClickListener { openNewActivity() }
+        btnStart.setOnClickListener {
+            if (am.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) {
+                openNewActivity()
+            }
+        }
         btnBack = findViewById(R.id.btnBack)
         btnBack.setOnClickListener {
-            if (am.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) {
-                if (!isTaskRoot) {
-                    am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, am.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION) - 4, AudioManager.FLAG_SHOW_UI)
-                    finish()
-                }
+            if (!isTaskRoot && am.getStreamVolume(AudioManager.STREAM_NOTIFICATION) == 0) {
+                restoreNotificationVolume()
+                finish()
             }
         }
 
@@ -132,7 +136,6 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
                     if (!isTaskRoot) {
                         finish()
                     } else {
-                        am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, 0, AudioManager.FLAG_SHOW_UI)
                         openNewActivity()
                     }
                 }
@@ -143,11 +146,17 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
     }
 
     private fun openNewActivity() {
-        val volLevel: Int = am.getStreamVolume(AudioManager.STREAM_NOTIFICATION)
+        restoreNotificationVolume()
+        if (launchOnboarding) showOnboarding() else showHome()
+    }
 
-        if (volLevel == 0) {
-            am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, am.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION) - 4, AudioManager.FLAG_SHOW_UI)
-            if (launchOnboarding) showOnboarding() else showHome()
+    private fun restoreNotificationVolume() {
+        val stream = AudioManager.STREAM_NOTIFICATION
+        val volume = (am.getStreamMaxVolume(stream) - 4).coerceAtLeast(am.getStreamMinVolume(stream))
+        try {
+            am.setStreamVolume(stream, volume, AudioManager.FLAG_SHOW_UI)
+        } catch (_: SecurityException) {
+            logcat(WARN) { "Android blocked the notification volume change during launch" }
         }
     }
 
