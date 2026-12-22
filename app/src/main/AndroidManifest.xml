@@ -554,13 +554,6 @@
             </intent-filter>
         </receiver>
 
-        <receiver
-            android:name="com.duckduckgo.app.launch.ScreenActionReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="android.intent.action.USER_PRESENT" />
-            </intent-filter>
-        </receiver>
     </application>
 
 </manifest>

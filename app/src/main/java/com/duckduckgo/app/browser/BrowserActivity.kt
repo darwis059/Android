@@ -28,6 +28,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
+import android.os.PowerManager
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -46,6 +47,7 @@ import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.postDelayed
 import androidx.lifecycle.Lifecycle
@@ -101,6 +103,8 @@ import com.duckduckgo.app.global.view.ORIGIN_CHAT_AUTOCOMPLETE
 import com.duckduckgo.app.global.view.ORIGIN_DUCK_AI_CONTEXTUAL_CHAT
 import com.duckduckgo.app.global.view.ORIGIN_HATCH
 import com.duckduckgo.app.global.view.renderIfChanged
+import com.duckduckgo.app.launch.LaunchBridgeScreen
+import com.duckduckgo.app.launch.ScreenActionReceiver
 import com.duckduckgo.app.onboarding.orchestrator.NewUserBrowserOnboardingViewModel
 import com.duckduckgo.app.onboarding.ui.OnboardingActivity
 import com.duckduckgo.app.onboarding.ui.page.DefaultBrowserPage
@@ -341,6 +345,16 @@ open class BrowserActivity : DuckDuckGoActivity() {
 
     private val binding: ActivityBrowserBinding by viewBinding()
 
+    private var launchBridgePending = false
+    private val screenActionReceiver = ScreenActionReceiver(this) { movedToBack ->
+        // The browser stays hidden behind the launch screen until the user returns to it.
+        if (binding.root.isInvisible && !launchBridgePending) return@ScreenActionReceiver
+
+        launchBridgePending = true
+        binding.root.isInvisible = true
+        if (!movedToBack && hasWindowFocus()) showPendingLaunchBridge()
+    }
+
     private val tabPager: ViewPager2 by lazy {
         binding.tabPager
     }
@@ -485,7 +499,10 @@ open class BrowserActivity : DuckDuckGoActivity() {
         configureEdgeToEdge()
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
 
+        launchBridgePending = savedInstanceState?.getBoolean(KEY_LAUNCH_BRIDGE_PENDING) == true
+        binding.root.isInvisible = launchBridgePending
         setContentView(binding.root)
+        screenActionReceiver.register()
 
         initializeTabs(savedInstanceState)
 
@@ -529,6 +546,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_SAVED_BROWSER_MODE, currentBrowserMode.name)
+        outState.putBoolean(KEY_LAUNCH_BRIDGE_PENDING, launchBridgePending)
         if (swipingTabsFeature.isEnabled) {
             outState.putParcelable(KEY_TAB_PAGER_STATE, tabPagerAdapter.saveState())
         }
@@ -795,6 +813,24 @@ open class BrowserActivity : DuckDuckGoActivity() {
         pendingLaunchSource = null
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) return
+
+        if (launchBridgePending) {
+            showPendingLaunchBridge()
+        } else {
+            binding.root.isInvisible = false
+        }
+    }
+
+    private fun showPendingLaunchBridge() {
+        if (getSystemService(PowerManager::class.java)?.isInteractive != true) return
+
+        launchBridgePending = false
+        globalActivityStarter.start(this, LaunchBridgeScreen)
+    }
+
     override fun onPause() {
         tabReuseDistanceReporter.onBrowserPaused()
 
@@ -812,6 +848,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
     }
 
     override fun onDestroy() {
+        screenActionReceiver.unregister()
         currentTab = null
 
         if (swipingTabsFeature.isEnabled) {
@@ -1849,6 +1886,7 @@ open class BrowserActivity : DuckDuckGoActivity() {
         private const val MAX_ACTIVE_TABS = 40
         private const val KEY_TAB_PAGER_STATE = "tabPagerState"
         private const val KEY_SAVED_BROWSER_MODE = "savedBrowserMode"
+        private const val KEY_LAUNCH_BRIDGE_PENDING = "launchBridgePending"
 
         private const val KEY_PENDING_MODE_SWITCH = "pendingModeSwitch"
 

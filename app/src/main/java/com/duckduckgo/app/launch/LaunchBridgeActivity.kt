@@ -24,7 +24,6 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.duckduckgo.app.browser.BrowserActivity
 import com.duckduckgo.app.browser.R
@@ -32,13 +31,18 @@ import com.duckduckgo.app.browser.mode.AppLauncher
 import com.duckduckgo.app.onboarding.ui.OnboardingActivity
 import com.duckduckgo.app.pixels.AppReturnPixelSender
 import com.duckduckgo.app.pixels.toPixelLaunchSourceValue
+import com.duckduckgo.codegen.annotations.ContributeToActivityStarter
 import com.duckduckgo.codegen.annotations.InjectWith
 import com.duckduckgo.common.ui.DuckDuckGoActivity
 import com.duckduckgo.di.scopes.ActivityScope
+import com.duckduckgo.navigation.api.GlobalActivityStarter.ActivityParams
 import java.util.Calendar
 import javax.inject.Inject
 
+data object LaunchBridgeScreen : ActivityParams
+
 @InjectWith(ActivityScope::class)
+@ContributeToActivityStarter(LaunchBridgeScreen::class)
 class LaunchBridgeActivity : DuckDuckGoActivity() {
     private lateinit var btnStart: Button
     private lateinit var btnBack: Button
@@ -46,7 +50,7 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
     private lateinit var txt: TextView
     private var pin = ""
     private var launchOnboarding = false
-    private val screenActionReceiver = ScreenActionReceiver()
+    private val screenActionReceiver = ScreenActionReceiver(this)
 
     private val viewModel: LaunchViewModel by bindViewModel()
 
@@ -62,7 +66,7 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContentView(R.layout.activity_launch)
 
-        ContextCompat.registerReceiver(this, screenActionReceiver, screenActionReceiver.getFilter(), ContextCompat.RECEIVER_NOT_EXPORTED)
+        screenActionReceiver.register()
         am = getSystemService(AUDIO_SERVICE) as AudioManager
         txt = findViewById(R.id.textView)
 
@@ -148,7 +152,7 @@ class LaunchBridgeActivity : DuckDuckGoActivity() {
     }
 
     override fun onDestroy() {
-        unregisterReceiver(screenActionReceiver)
+        screenActionReceiver.unregister()
         super.onDestroy()
     }
 

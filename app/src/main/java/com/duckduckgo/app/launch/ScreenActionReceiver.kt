@@ -16,30 +16,30 @@
 
 package com.duckduckgo.app.launch
 
+import android.app.Activity
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.core.content.ContextCompat
 import com.duckduckgo.app.browser.BrowserActivity
 
-class ScreenActionReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        when (intent.action) {
-            Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_USER_PRESENT -> {
-                context.startActivity(
-                    Intent(context, LaunchBridgeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                )
-                if (BrowserActivity.goHome) {
-                    context.startActivity(
-                        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            }
-        }
+class ScreenActionReceiver(
+    private val activity: Activity,
+    private val onScreenOff: (movedToBack: Boolean) -> Unit = {},
+) : BroadcastReceiver() {
+    fun register() {
+        ContextCompat.registerReceiver(activity, this, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
-    fun getFilter() = IntentFilter().apply {
-        addAction(Intent.ACTION_SCREEN_ON)
-        addAction(Intent.ACTION_SCREEN_OFF)
+    fun unregister() {
+        activity.unregisterReceiver(this)
+    }
+
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_SCREEN_OFF || activity.isFinishing) return
+
+        val movedToBack = BrowserActivity.goHome && activity.moveTaskToBack(true)
+        onScreenOff(movedToBack)
     }
 }
