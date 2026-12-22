@@ -27,6 +27,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.res.Configuration
@@ -4702,7 +4703,10 @@ class BrowserTabFragment :
             }
 
             try {
-                val playerIntent = host.packageManager.getLaunchIntentForPackage(T2S_PACKAGE)
+                val packageManager = host.packageManager
+                val t2s = packageManager.getApplicationInfo(T2S_PACKAGE, 0)
+                val isStopped = (t2s.flags and ApplicationInfo.FLAG_STOPPED) != 0
+                val playerIntent = if (isStopped) packageManager.getLaunchIntentForPackage(T2S_PACKAGE) else null
                 if (playerIntent == null) {
                     host.startActivity(speakIntent)
                 } else {
@@ -4711,6 +4715,8 @@ class BrowserTabFragment :
                 }
             } catch (_: ActivityNotFoundException) {
                 logcat(WARN) { "T2S playback activity is unavailable" }
+            } catch (_: PackageManager.NameNotFoundException) {
+                logcat(WARN) { "T2S is not installed" }
             } catch (_: SecurityException) {
                 logcat(WARN) { "T2S playback activity could not be opened" }
             }
