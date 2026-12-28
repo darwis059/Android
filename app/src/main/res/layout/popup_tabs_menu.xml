@@ -70,6 +70,18 @@
         app:defaultPadding="false" />
 
     <com.duckduckgo.common.ui.view.PopupMenuItemView
+        android:id="@+id/remoteTabsMenuItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:primaryText="@string/remoteTabsMenuItem" />
+
+    <com.duckduckgo.common.ui.view.PopupMenuItemView
+        android:id="@+id/syncTabsMenuItem"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:primaryText="@string/syncTabsMenuItem" />
+
+    <com.duckduckgo.common.ui.view.PopupMenuItemView
         android:id="@+id/exportTabsMenuItem"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

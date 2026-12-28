@@ -121,6 +121,10 @@ import com.duckduckgo.common.ui.view.toPx
 import com.duckduckgo.common.ui.viewbinding.viewBinding
 import com.duckduckgo.common.utils.DispatcherProvider
 import com.duckduckgo.common.utils.edgetoedge.EdgeToEdgeHandler
+import com.duckduckgo.couchdbtabs.api.CouchDbTabSync
+import com.duckduckgo.couchdbtabs.api.CouchDbTabsSettingsScreen
+import com.duckduckgo.couchdbtabs.api.RemoteTabsScreen
+import com.duckduckgo.couchdbtabs.api.TabSyncResult
 import com.duckduckgo.dataclearing.api.fire.FireDialogProvider
 import com.duckduckgo.dataclearing.api.fire.FireDialogProvider.FireDialogOrigin.TabSwitcher
 import com.duckduckgo.di.scopes.ActivityScope
@@ -197,6 +201,9 @@ class TabSwitcherActivity :
 
     @Inject
     lateinit var globalActivityStarter: GlobalActivityStarter
+
+    @Inject
+    lateinit var couchDbTabSync: CouchDbTabSync
 
     @Inject
     lateinit var duckAiChatsMenu: Lazy<DuckAiChatsMenu>
@@ -1087,6 +1094,10 @@ class TabSwitcherActivity :
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.shareSelectedLinksMenuItem)) { viewModel.onShareSelectedTabs() }
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.bookmarkSelectedTabsMenuItem)) { viewModel.onBookmarkSelectedTabs() }
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.selectTabsMenuItem)) { viewModel.onSelectionModeRequested() }
+        popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.remoteTabsMenuItem)) {
+            globalActivityStarter.start(this, RemoteTabsScreen)
+        }
+        popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.syncTabsMenuItem)) { syncTabsNow() }
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.exportTabsMenuItem)) { exportTabsDocument.launch("duckduckgo-tabs.json") }
         popupMenu.onMenuItemClicked(popupMenu.contentView.findViewById(R.id.closeSelectedTabsMenuItem)) {
             viewModel.onCloseSelectedTabsRequested(
@@ -1118,6 +1129,9 @@ class TabSwitcherActivity :
         val anchorView = findViewById<View>(itemId)
         popupMenu.contentView.findViewById<View>(R.id.exportTabsMenuItem).visibility =
             if (viewModel.tabs.isNotEmpty() && viewModel.viewState.value.mode !is Selection) View.VISIBLE else View.GONE
+        val showTabSync = currentBrowserMode == BrowserMode.REGULAR && viewModel.viewState.value.mode !is Selection
+        popupMenu.contentView.findViewById<View>(R.id.remoteTabsMenuItem).isVisible = showTabSync
+        popupMenu.contentView.findViewById<View>(R.id.syncTabsMenuItem).isVisible = showTabSync
         popupMenu.show(binding.root, anchorView)
         viewModel.onMenuOpened()
     }
@@ -1266,6 +1280,20 @@ class TabSwitcherActivity :
 
     private fun closeAllTabs() {
         viewModel.onCloseAllTabsRequested()
+    }
+
+    private fun syncTabsNow() {
+        lifecycleScope.launch {
+            val messageRes = when (val result = couchDbTabSync.syncNow()) {
+                TabSyncResult.Success -> R.string.tabSyncSucceeded
+                TabSyncResult.NotConfigured -> {
+                    globalActivityStarter.start(this@TabSwitcherActivity, CouchDbTabsSettingsScreen)
+                    return@launch
+                }
+                is TabSyncResult.Failure -> result.messageRes
+            }
+            android.widget.Toast.makeText(this@TabSwitcherActivity, messageRes, android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
 
     private val exportTabsDocument = registerForActivityResult(

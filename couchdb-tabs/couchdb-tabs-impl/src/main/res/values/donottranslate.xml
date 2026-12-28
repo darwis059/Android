@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (c) 2026 DuckDuckGo
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~     http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<resources>
+    <string name="couchDbTabsRemoteTabsTitle">Tabs From Other Devices</string>
+    <string name="couchDbTabsSettingsTitle">Tab Sync Settings</string>
+    <string name="couchDbTabsRefresh">Refresh</string>
+    <string name="couchDbTabsLoading">Loading…</string>
+    <string name="couchDbTabsEmpty">No tabs from other devices yet</string>
+    <string name="couchDbTabsDeviceHeader">%1$s (%2$s)</string>
+    <string name="couchDbTabsServerUrl">Server address (https://…)</string>
+    <string name="couchDbTabsDatabase">Database</string>
+    <string name="couchDbTabsUsername">Username</string>
+    <string name="couchDbTabsPassword">Password</string>
+    <string name="couchDbTabsPasswordSaved">Password (leave empty to keep the saved one)</string>
+    <string name="couchDbTabsDeviceName">Name of this device</string>
+    <string name="couchDbTabsEnabled">Sync tabs</string>
+    <string name="couchDbTabsPrivacyNote">Your server stores the addresses and titles of your open tabs unencrypted. Fire Tabs are never synced.</string>
+    <string name="couchDbTabsSave">Save</string>
+    <string name="couchDbTabsTest">Test Connection</string>
+    <string name="couchDbTabsRemoveDevice">Remove This Device From Server</string>
+    <string name="couchDbTabsSaved">Settings saved</string>
+    <string name="couchDbTabsSynced">Settings saved and tabs synced</string>
+    <string name="couchDbTabsTestPassed">Connection works</string>
+    <string name="couchDbTabsRemoved">Device removed. Sync is off.</string>
+    <string name="couchDbTabsNeverSynced">Not synced yet</string>
+    <string name="couchDbTabsLastSync">Last synced: %1$s</string>
+    <string name="couchDbTabsLastError">Last sync failed: %1$s</string>
+    <string name="couchDbTabsFieldRequired">Required</string>
+    <string name="couchDbTabsFieldServerInvalid">Enter an https:// address without a username or password in it</string>
+    <string name="couchDbTabsFieldPasswordNewServer">Enter the password again for the new server</string>
+    <string name="couchDbTabsErrorStorage">This device could not open encrypted storage</string>
+    <string name="couchDbTabsErrorUnauthorized">The server rejected the username or password</string>
+    <string name="couchDbTabsErrorDatabaseNotFound">The database does not exist on the server</string>
+    <string name="couchDbTabsErrorNetwork">Could not connect to the server</string>
+    <string name="couchDbTabsErrorServer">The server sent an unexpected response</string>
+</resources>

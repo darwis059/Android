@@ -1,0 +1,65 @@
+name: CouchDB Tabs Checks
+
+on:
+  workflow_dispatch:
+  # Manual dispatch needs this file on the default branch, which the fork keeps free of custom changes.
+  push:
+    branches:
+      - feature/darwis059/couchdb-tab-sync
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Module tests
+            tasks: ':couchdb-tabs-impl:testDebugUnitTest'
+          - name: Tab switcher tests
+            tasks: ':app:testPlayDebugUnitTest --tests "com.duckduckgo.app.tabs.ui.*"'
+          - name: Module lint
+            tasks: ':couchdb-tabs-api:lintDebug :couchdb-tabs-impl:lintDebug'
+          - name: Formatting
+            tasks: 'spotlessCheck'
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          submodules: recursive
+          persist-credentials: false
+
+      # Spotless compares against origin/develop, which the fork keeps as upstream/develop.
+      - name: Provide the formatting baseline
+        run: git update-ref refs/remotes/origin/develop 52544a4c45a8b3988358439ea2b114a7180fea9f
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version-file: .github/.java-version
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+      - name: Run checks
+        run: ./gradlew ${{ matrix.tasks }} -Pforce-default-variant -PuseProprietaryFont=false
+
+      - name: Upload reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ strategy.job-index }}
+          path: |
+            couchdb-tabs/*/build/reports
+            app/build/reports/tests
+          if-no-files-found: ignore

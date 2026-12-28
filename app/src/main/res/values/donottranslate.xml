@@ -114,4 +114,7 @@
     <string name="searchBoxWidgetLabel">Search Bar</string>
     <string name="exportAllTabsMenuItem">Export All Tabs</string>
     <string name="tabExportFailed">Could not export tabs</string>
+    <string name="remoteTabsMenuItem">Tabs From Other Devices</string>
+    <string name="syncTabsMenuItem">Sync Tabs Now</string>
+    <string name="tabSyncSucceeded">Tabs synced</string>
 </resources>
