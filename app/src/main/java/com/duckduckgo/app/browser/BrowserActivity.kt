@@ -1833,7 +1833,6 @@ open class BrowserActivity : DuckDuckGoActivity() {
         var prevAct: String? = null
         var goHome: Boolean = true
 
-
         const val NEW_SEARCH_EXTRA = "NEW_SEARCH_EXTRA"
         const val NOTIFY_DATA_CLEARED_EXTRA = "NOTIFY_DATA_CLEARED_EXTRA"
         const val LAUNCH_FROM_DEFAULT_BROWSER_DIALOG = "LAUNCH_FROM_DEFAULT_BROWSER_DIALOG"

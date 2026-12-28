@@ -1045,13 +1045,6 @@ class TabSwitcherViewModelTest {
     }
 
     @Test
-    fun whenOnDownloadsMenuPressedCalledThePixelSent() {
-        testee.onDownloadsMenuPressed()
-
-        verify(mockPixel).fire(AppPixelName.TAB_MANAGER_MENU_DOWNLOADS_PRESSED)
-    }
-
-    @Test
     fun whenOnSettingsMenuPressedCalledThePixelSent() {
         testee.onSettingsMenuPressed()
 

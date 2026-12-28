@@ -21,7 +21,7 @@
     <string name="couchDbTabsRefresh">Refresh</string>
     <string name="couchDbTabsLoading">Loading…</string>
     <string name="couchDbTabsEmpty">No tabs from other devices yet</string>
-    <string name="couchDbTabsDeviceHeader">%1$s (%2$s)</string>
+    <string name="couchDbTabsDeviceHeader" instruction="First placeholder is a device name, second is when it last changed, e.g. 5 minutes ago">%1$s (%2$s)</string>
     <string name="couchDbTabsServerUrl">Server address (https://…)</string>
     <string name="couchDbTabsDatabase">Database</string>
     <string name="couchDbTabsUsername">Username</string>
@@ -38,8 +38,8 @@
     <string name="couchDbTabsTestPassed">Connection works</string>
     <string name="couchDbTabsRemoved">Device removed. Sync is off.</string>
     <string name="couchDbTabsNeverSynced">Not synced yet</string>
-    <string name="couchDbTabsLastSync">Last synced: %1$s</string>
-    <string name="couchDbTabsLastError">Last sync failed: %1$s</string>
+    <string name="couchDbTabsLastSync" instruction="Placeholder is a relative time, e.g. 5 minutes ago">Last synced: %1$s</string>
+    <string name="couchDbTabsLastError" instruction="Placeholder is a sentence that explains the failure">Last sync failed: %1$s</string>
     <string name="couchDbTabsFieldRequired">Required</string>
     <string name="couchDbTabsFieldServerInvalid">Enter an https:// address without a username or password in it</string>
     <string name="couchDbTabsFieldPasswordNewServer">Enter the password again for the new server</string>
